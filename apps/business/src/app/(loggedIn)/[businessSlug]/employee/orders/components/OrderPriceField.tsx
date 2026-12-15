@@ -65,9 +65,8 @@ export function OrderPriceField({
     </Group>
   ) : suggestedPrice != null ? (
     'Calculé à partir des prix du catalogue.'
-  ) : (
-    'Aucun prix catalogue pour ces articles : saisissez-le si besoin.'
-  );
+  ) : // No catalog price: no hint, so the field stays aligned with its row.
+  undefined;
 
   return (
     <NumberInput
