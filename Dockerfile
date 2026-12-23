@@ -27,6 +27,8 @@ RUN --mount=type=cache,id=pnpm-store,target=/pnpm/store \
     pnpm config set store-dir /pnpm/store \
     && pnpm install --frozen-lockfile
 COPY --from=prune /app/out/full/ .
+# Configuration TypeScript commune (fichier racine, non repris par « turbo prune ») : vérification des types.
+COPY --from=prune /app/tsconfig.base.json ./tsconfig.base.json
 
 # --- Tests (CI Homelab: homelab-templates ci-node, target « test ») : types + vitest de l'application ---
 # Adresse factice hors « localhost » : les tests d'intégration sur base locale sont ignorés.

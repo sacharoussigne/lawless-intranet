@@ -23,6 +23,8 @@ RUN --mount=type=cache,id=pnpm-store,target=/pnpm/store \
     && pnpm install --frozen-lockfile
 
 COPY --from=prune /app/out/full/ .
+# Configuration TypeScript commune (fichier racine, non repris par « turbo prune ») : vérification des types.
+COPY --from=prune /app/tsconfig.base.json ./tsconfig.base.json
 
 # --- Tests (CI Homelab, target « test ») ---
 FROM builder AS test
