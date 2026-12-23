@@ -8,3 +8,6 @@ allowBuilds:
   prisma: true
   sharp: true
   unrs-resolver: false
+# Correctif de sécurité (Trivy : CVE-2026-137199, critique) : cross-spawn 7.0.6 tiré par des outils.
+overrides:
+  cross-spawn: ^7.1.0

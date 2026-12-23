@@ -16,11 +16,8 @@
 **/.env.*
 !**/.env.example
 
-# Tests & local tooling
+# Tests : gardés (étape « test » de l'image) ; absents de l'image finale (sortie standalone de Next.js).
 **/coverage
-**/*.test.ts
-**/*.test.tsx
-**/vitest.config.*
 
 # OS
 .DS_Store

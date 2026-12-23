@@ -7,6 +7,7 @@ export default defineConfig({
     path: 'prisma/migrations',
   },
   datasource: {
-    url: env('DATABASE_URL'),
+    // MIGRATE_DATABASE_URL (Homelab PROD) : options TLS lues par le moteur de migrations (sslcert, sslaccept=strict).
+    url: process.env.MIGRATE_DATABASE_URL ?? env('DATABASE_URL'),
   },
 });

@@ -1,0 +1,89 @@
+name: ci
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+# Une image par service (ghcr.io/sacharoussigne/lawless-intranet-<service>), construite et testée séparément.
+# Les NEXT_PUBLIC_* sont figés à la construction : adresses publiques de la PROD (valeurs publiques, aucun secret).
+jobs:
+  ci:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - app: auth
+            dockerfile: Dockerfile
+            build-args: |
+              APP_NAME=auth
+              APP_PORT=3001
+              NEXT_PUBLIC_AUTH_URL=https://auth.aerokusu.fr
+              NEXT_PUBLIC_DISPENSARY_URL=https://dispensaire.aerokusu.fr
+              NEXT_PUBLIC_SHELTER_URL=https://refuge.aerokusu.fr
+              BETTER_AUTH_URL=https://auth.aerokusu.fr
+              DISPENSARY_URL=https://dispensaire.aerokusu.fr
+              SHELTER_URL=https://refuge.aerokusu.fr
+          - app: business
+            dockerfile: Dockerfile
+            build-args: |
+              APP_NAME=business
+              APP_PORT=3000
+              NEXT_PUBLIC_AUTH_URL=https://auth.aerokusu.fr
+              NEXT_PUBLIC_APP_URL=https://dispensaire.aerokusu.fr
+          - app: documents
+            dockerfile: Dockerfile
+            build-args: |
+              APP_NAME=documents
+              APP_PORT=3002
+              NEXT_PUBLIC_AUTH_URL=https://auth.aerokusu.fr
+              DISPENSARY_URL=https://dispensaire.aerokusu.fr
+          - app: agenda
+            dockerfile: Dockerfile
+            build-args: |
+              APP_NAME=agenda
+              APP_PORT=3003
+              NEXT_PUBLIC_AUTH_URL=https://auth.aerokusu.fr
+              DISPENSARY_URL=https://dispensaire.aerokusu.fr
+          - app: bank
+            dockerfile: Dockerfile
+            build-args: |
+              APP_NAME=bank
+              APP_PORT=3004
+              NEXT_PUBLIC_AUTH_URL=https://auth.aerokusu.fr
+              DISPENSARY_URL=https://dispensaire.aerokusu.fr
+          - app: inventory
+            dockerfile: Dockerfile
+            build-args: |
+              APP_NAME=inventory
+              APP_PORT=3005
+              NEXT_PUBLIC_AUTH_URL=https://auth.aerokusu.fr
+              DISPENSARY_URL=https://dispensaire.aerokusu.fr
+          - app: shelter
+            dockerfile: Dockerfile
+            build-args: |
+              APP_NAME=shelter
+              APP_PORT=3006
+              NEXT_PUBLIC_AUTH_URL=https://auth.aerokusu.fr
+              NEXT_PUBLIC_APP_URL=https://refuge.aerokusu.fr
+          - app: media
+            dockerfile: Dockerfile
+            build-args: |
+              APP_NAME=media
+              APP_PORT=3009
+              NEXT_PUBLIC_AUTH_URL=https://auth.aerokusu.fr
+          - app: realtime
+            dockerfile: docker/realtime.Dockerfile
+            build-args: ""
+    permissions:
+      contents: read
+      packages: write
+    uses: sacharoussigne/homelab-templates/.github/workflows/ci-node.yml@f936cee0e57c23a9cede10d25411f3b389464810 # homelab-templates (ci-node : plusieurs images)
+    with:
+      dockerfile: ${{ matrix.dockerfile }}
+      build-args: ${{ matrix.build-args }}
+      image-suffix: ${{ matrix.app }}
+      runtime-target: runner
