@@ -2,7 +2,7 @@
 # Build from the monorepo root:
 #   docker build -f docker/realtime.Dockerfile -t lawless-realtime .
 
-FROM node:22.23.2-alpine3.24 AS base
+FROM node:22.24.0-alpine3.24@sha256:c61d3350ca158f233d0089b94230c2225bbad04cf25d7c7b9f7dd1a113ff8a75 AS base
 ENV PNPM_HOME="/pnpm"
 ENV PATH="$PNPM_HOME:$PATH"
 RUN corepack enable && corepack prepare pnpm@11.6.0 --activate
@@ -23,11 +23,18 @@ RUN --mount=type=cache,id=pnpm-store,target=/pnpm/store \
     && pnpm install --frozen-lockfile
 
 COPY --from=prune /app/out/full/ .
+
+# --- Tests (CI Homelab, target « test ») ---
+FROM builder AS test
+RUN pnpm turbo typecheck --filter=realtime && pnpm --filter realtime --if-present run test
+
+FROM builder AS build
 RUN pnpm turbo build --filter=realtime
 
 # --- Runtime: a single bundled file ---
-FROM node:22.23.2-alpine3.24 AS runner
+FROM node:22.24.0-alpine3.24@sha256:c61d3350ca158f233d0089b94230c2225bbad04cf25d7c7b9f7dd1a113ff8a75 AS runner
 WORKDIR /app
+RUN apk upgrade --no-cache
 ENV NODE_ENV=production
 ENV WS_PORT=3007
 ENV INTERNAL_PORT=3008
@@ -35,7 +42,7 @@ ENV INTERNAL_PORT=3008
 RUN addgroup --system --gid 1001 nodejs \
   && adduser --system --uid 1001 realtime
 
-COPY --from=builder --chown=realtime:nodejs /app/apps/realtime/dist/server.mjs ./server.mjs
+COPY --from=build --chown=realtime:nodejs /app/apps/realtime/dist/server.mjs ./server.mjs
 
 USER realtime
 EXPOSE 3007 3008

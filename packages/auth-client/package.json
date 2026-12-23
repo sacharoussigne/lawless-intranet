@@ -15,7 +15,7 @@
   "dependencies": {
     "@lawless-intranet/auth-permissions": "workspace:*",
     "@lawless-intranet/types": "workspace:*",
-    "better-auth": "^1.4.12"
+    "better-auth": "^1.7.31"
   },
   "devDependencies": {
     "vitest": "^2.1.9"

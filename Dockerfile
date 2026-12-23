@@ -5,7 +5,7 @@
 ARG APP_NAME=business
 ARG APP_PORT=3000
 
-FROM node:22.23.2-alpine3.24 AS base
+FROM node:22.24.0-alpine3.24@sha256:c61d3350ca158f233d0089b94230c2225bbad04cf25d7c7b9f7dd1a113ff8a75 AS base
 RUN apk add --no-cache libc6-compat openssl
 ENV PNPM_HOME="/pnpm"
 ENV PATH="$PNPM_HOME:$PATH"
@@ -18,8 +18,27 @@ WORKDIR /app
 COPY . .
 RUN pnpm dlx turbo@2.5.0 prune "${APP_NAME}" --docker
 
-# --- Install & build ---
-FROM base AS builder
+# --- Install (workspace deps of this app) ---
+FROM base AS installer
+WORKDIR /app
+COPY --from=prune /app/out/json/ .
+COPY --from=prune /app/out/pnpm-lock.yaml ./pnpm-lock.yaml
+RUN --mount=type=cache,id=pnpm-store,target=/pnpm/store \
+    pnpm config set store-dir /pnpm/store \
+    && pnpm install --frozen-lockfile
+COPY --from=prune /app/out/full/ .
+
+# --- Tests (CI Homelab: homelab-templates ci-node, target « test ») : types + vitest de l'application ---
+# Adresse factice hors « localhost » : les tests d'intégration sur base locale sont ignorés.
+FROM installer AS test
+ARG APP_NAME
+ENV DATABASE_URL="postgresql://build:build@db.invalid:5432/build"
+RUN pnpm --filter "${APP_NAME}" --if-present run db:generate \
+    && pnpm turbo typecheck --filter="${APP_NAME}" \
+    && pnpm --filter "${APP_NAME}" --if-present run test
+
+# --- Build ---
+FROM installer AS builder
 ARG APP_NAME
 ARG NEXT_PUBLIC_AUTH_URL
 ARG NEXT_PUBLIC_APP_URL
@@ -29,14 +48,6 @@ ARG BETTER_AUTH_URL
 ARG DISPENSARY_URL
 ARG SHELTER_URL
 WORKDIR /app
-
-COPY --from=prune /app/out/json/ .
-COPY --from=prune /app/out/pnpm-lock.yaml ./pnpm-lock.yaml
-RUN --mount=type=cache,id=pnpm-store,target=/pnpm/store \
-    pnpm config set store-dir /pnpm/store \
-    && pnpm install --frozen-lockfile
-
-COPY --from=prune /app/out/full/ .
 
 ENV NEXT_TELEMETRY_DISABLED=1
 # Dummy URL for `prisma generate` at build time only (no real DB connection).
@@ -61,9 +72,11 @@ RUN mkdir -p "/app/apps/${APP_NAME}/public"
 RUN npm install prisma@7.8.0 dotenv@17.2.3 --prefix /prisma-tools --omit=dev
 
 # --- Runtime (Next.js standalone — traced node_modules) ---
-FROM node:22.23.2-alpine3.24 AS runner
+FROM node:22.24.0-alpine3.24@sha256:c61d3350ca158f233d0089b94230c2225bbad04cf25d7c7b9f7dd1a113ff8a75 AS runner
 ARG APP_NAME
 ARG APP_PORT
+# Correctifs Alpine publiés après l'image de base.
+RUN apk upgrade --no-cache
 
 RUN apk add --no-cache libc6-compat openssl
 
