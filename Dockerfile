@@ -71,14 +71,20 @@ RUN DATABASE_URL="postgresql://build:build@localhost:5432/build" \
 RUN mkdir -p "/app/apps/${APP_NAME}/public"
 
 # Self-contained Prisma CLI for runtime migrations (npm flat install).
-RUN npm install prisma@7.8.0 dotenv@17.2.3 --prefix /prisma-tools --omit=dev
+# overrides : cross-spawn corrigé (CVE-2026-137199) dans les dépendances de la CLI Prisma.
+RUN mkdir -p /prisma-tools \
+    && echo '{"private":true,"overrides":{"cross-spawn":"^7.1.0"}}' > /prisma-tools/package.json \
+    && npm install prisma@7.8.0 dotenv@17.2.3 --prefix /prisma-tools --omit=dev
 
 # --- Runtime (Next.js standalone — traced node_modules) ---
 FROM node:22.24.0-alpine3.24@sha256:c61d3350ca158f233d0089b94230c2225bbad04cf25d7c7b9f7dd1a113ff8a75 AS runner
 ARG APP_NAME
 ARG APP_PORT
-# Correctifs Alpine publiés après l'image de base.
-RUN apk upgrade --no-cache
+# Correctifs Alpine ; npm, npx et corepack retirés de l'image finale (inutiles à l'exécution, et leur
+# copie de cross-spawn porte une faille critique).
+RUN apk upgrade --no-cache \
+    && rm -rf /usr/local/lib/node_modules/npm /usr/local/lib/node_modules/corepack \
+       /usr/local/bin/npm /usr/local/bin/npx /usr/local/bin/corepack
 
 RUN apk add --no-cache libc6-compat openssl
 

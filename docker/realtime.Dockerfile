@@ -36,7 +36,11 @@ RUN pnpm turbo build --filter=realtime
 # --- Runtime: a single bundled file ---
 FROM node:22.24.0-alpine3.24@sha256:c61d3350ca158f233d0089b94230c2225bbad04cf25d7c7b9f7dd1a113ff8a75 AS runner
 WORKDIR /app
-RUN apk upgrade --no-cache
+# Correctifs Alpine ; npm, npx et corepack retirés de l'image finale (inutiles à l'exécution, et leur
+# copie de cross-spawn porte une faille critique).
+RUN apk upgrade --no-cache \
+    && rm -rf /usr/local/lib/node_modules/npm /usr/local/lib/node_modules/corepack \
+       /usr/local/bin/npm /usr/local/bin/npx /usr/local/bin/corepack
 ENV NODE_ENV=production
 ENV WS_PORT=3007
 ENV INTERNAL_PORT=3008

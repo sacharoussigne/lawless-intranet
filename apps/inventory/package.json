@@ -30,6 +30,7 @@
     "zod": "^4.4.3"
   },
   "devDependencies": {
+    "@lawless-intranet/inventory-ui": "workspace:*",
     "@types/node": "^20",
     "@types/pg": "^8.16.0",
     "@types/react": "^19",
